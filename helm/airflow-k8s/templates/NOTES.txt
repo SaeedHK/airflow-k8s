@@ -1,0 +1,57 @@
+Thank you for installing {{ .Chart.Name }}.
+
+Your release is named {{ .Release.Name }}.
+
+To get the Airflow webserver URL:
+{{- if eq .Values.airflow.webserver.service.type "NodePort" }}
+  export NODE_PORT=$(kubectl get --namespace {{ .Release.Namespace }} -o jsonpath="{.spec.ports[0].nodePort}" services {{ .Release.Name }}-airflow-webserver)
+  export NODE_IP=$(kubectl get nodes --namespace {{ .Release.Namespace }} -o jsonpath="{.items[0].status.addresses[0].address}")
+  echo "Airflow Webserver URL: http://$NODE_IP:$NODE_PORT"
+{{- else }}
+  kubectl port-forward --namespace {{ .Release.Namespace }} svc/{{ .Release.Name }}-airflow-webserver 8080:8080
+  echo "Airflow Webserver URL: http://localhost:8080"
+{{- end }}
+
+Default credentials (if createUserJob is enabled):
+  Username: admin
+  Password: admin
+
+To check the status of your pods:
+  kubectl get pods --namespace {{ .Release.Namespace }} -l "release={{ .Release.Name }}"
+
+To view scheduler logs:
+  kubectl logs --namespace {{ .Release.Namespace }} -l "component=scheduler,release={{ .Release.Name }}" -f
+
+To view webserver logs:
+  kubectl logs --namespace {{ .Release.Namespace }} -l "component=webserver,release={{ .Release.Name }}" -f
+
+{{- if .Values.grafana.enabled }}
+
+=== Grafana (Log Visualization) ===
+
+To access Grafana:
+{{- if eq .Values.grafana.service.type "NodePort" }}
+  export NODE_PORT=$(kubectl get --namespace {{ .Release.Namespace }} -o jsonpath="{.spec.ports[0].nodePort}" services {{ .Release.Name }}-grafana)
+  export NODE_IP=$(kubectl get nodes --namespace {{ .Release.Namespace }} -o jsonpath="{.items[0].status.addresses[0].address}")
+  echo "Grafana URL: http://$NODE_IP:$NODE_PORT"
+{{- else }}
+  kubectl port-forward --namespace {{ .Release.Namespace }} svc/{{ .Release.Name }}-grafana 3000:80
+  echo "Grafana URL: http://localhost:3000"
+{{- end }}
+
+Grafana credentials:
+  Username: {{ .Values.grafana.adminUser }}
+  Password: {{ .Values.grafana.adminPassword }}
+
+Example LogQL queries (in Grafana Explore):
+  All logs in namespace:     {namespace="{{ .Release.Namespace }}"}
+  Scheduler logs:            {namespace="{{ .Release.Namespace }}", container="scheduler"}
+  Webserver logs:            {namespace="{{ .Release.Namespace }}", container="webserver"}
+  Worker task logs:          {namespace="{{ .Release.Namespace }}", container="base"}
+  Filter by log level:       {namespace="{{ .Release.Namespace }}", level="ERROR"}
+  Filter by run_id:          {namespace="{{ .Release.Namespace }}", run_id="manual__2024-01-15"}
+  Filter by Tile:            {namespace="{{ .Release.Namespace }}", tile_id="tile_1"}
+  Filter by AOI:             {namespace="{{ .Release.Namespace }}", aoi_id="aoi_1"}
+  Filter by date:            {namespace="{{ .Release.Namespace }}", date="2024-01-15"}
+  Combined filters:          {namespace="{{ .Release.Namespace }}", tile_id="tile_1", level="INFO"}
+{{- end }}

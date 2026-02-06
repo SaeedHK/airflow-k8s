@@ -1,0 +1,15 @@
+# Base values - environment-specific files override these
+airflow:
+  executor: "KubernetesExecutor"
+
+minio:
+  enabled: false
+
+loki:
+  enabled: false
+
+promtail:
+  enabled: false
+
+grafana:
+  enabled: false
